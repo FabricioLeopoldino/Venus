@@ -1,0 +1,7 @@
+node_modules
+dist
+.env
+*.log
+public/mediapipe
+public/models/*.task
+.holodesk-cache
