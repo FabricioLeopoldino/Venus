@@ -14,9 +14,11 @@ interface Opts {
   cursorRef: RefObject<HTMLElement>;
   /** Sempre o handler mais recente (lido via ref a cada quadro). */
   handlers: RefObject<GestureHandlers>;
+  /** posição do cursor da mão em coordenadas de tela (client), ou null sem mão */
+  onPointer?(clientPoint: { x: number; y: number } | null): void;
 }
 
-export function useHandControl({ stageRef, videoRef, cursorRef, handlers }: Opts) {
+export function useHandControl({ stageRef, videoRef, cursorRef, handlers, onPointer }: Opts) {
   const [status, setStatus] = useState<CameraStatus>('off');
   const [message, setMessage] = useState<string | null>(null);
   const [gesture, setGesture] = useState<GestureState>('no-hand');
@@ -79,7 +81,7 @@ export function useHandControl({ stageRef, videoRef, cursorRef, handlers }: Opts
         const stage = stageRef.current;
         const c = controller.current!;
         if (!stage || !res || res.confidence < MIN_CONFIDENCE) {
-          classifier.current.reset(); smoother.current.reset(); hideCursor();
+          classifier.current.reset(); smoother.current.reset(); hideCursor(); onPointer?.(null);
           c.update({ t, pointer: null, pinching: false, reliable: false });
           return;
         }
@@ -89,6 +91,7 @@ export function useHandControl({ stageRef, videoRef, cursorRef, handlers }: Opts
         const p = smoother.current.next(raw);
         const pinching = classifier.current.update(getPinchRatio(res.landmarks));
         c.update({ t, pointer: p, pinching, reliable: true });
+        onPointer?.({ x: rect.left + p.x, y: rect.top + p.y });
         const el = cursorRef.current;
         if (el) {
           el.style.display = 'block';

@@ -1,7 +1,12 @@
 export type AvatarState = 'waiting' | 'listening' | 'processing' | 'speaking';
 
+import { blinkAmount, mouthOpenness, nextBlinkAt, type Mood } from './expression';
+
 export interface AvatarHandle {
   setAvatarState(s: AvatarState): void;
+  /** olhar normalizado -1..1 (segue a mão/mouse) */
+  setLook(x: number, y: number): void;
+  setMood(m: Mood): void;
   /** true quando está mostrando o placeholder (sem .glb ou sem WebGL) */
   readonly placeholder: boolean;
   dispose(): void;
@@ -49,32 +54,56 @@ export async function loadAvatar(canvas: HTMLCanvasElement, url?: string): Promi
         model = null; // arquivo faltando/corrompido -> placeholder
       }
     }
+    // Rosto-placeholder estilizado (sem .glb): cabeça em malha, olhos que seguem o olhar, piscar e boca.
+    let eyeL: import('three').Object3D | null = null, eyeR: import('three').Object3D | null = null, mouth: import('three').Object3D | null = null;
     if (!model) {
       const g = new THREE.Group();
-      g.add(new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0x59e0ff, wireframe: true, transparent: true, opacity: 0.8 })));
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(1.4, 0.015, 8, 80), new THREE.MeshBasicMaterial({ color: 0x59e0ff }));
-      ring.rotation.x = Math.PI / 2.4;
-      g.add(ring);
+      const cyan = (o = 1) => new THREE.MeshBasicMaterial({ color: 0x59e0ff, transparent: true, opacity: o });
+      g.add(new THREE.Mesh(new THREE.IcosahedronGeometry(1, 2), new THREE.MeshBasicMaterial({ color: 0x59e0ff, wireframe: true, transparent: true, opacity: 0.35 })));
+      const mkEye = (x: number) => { const e = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 16), cyan()); e.position.set(x, 0.18, 0.88); g.add(e); return e; };
+      eyeL = mkEye(-0.35); eyeR = mkEye(0.35);
+      mouth = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.06, 0.05), cyan()); mouth.position.set(0, -0.35, 0.9); g.add(mouth);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(1.4, 0.015, 8, 80), cyan()); ring.rotation.x = Math.PI / 2.4; g.add(ring);
       model = g;
     }
     scene.add(model);
 
     let state: AvatarState = 'waiting';
-    let raf = 0, disposed = false;
+    let mood: Mood = 'neutral';
+    const look = { x: 0, y: 0 };
+    let raf = 0, disposed = false, blinkAt = nextBlinkAt(0), blinkStart = -1;
     const clock = new THREE.Clock();
+    // glb com morph targets estilo ARKit (mouthOpen, eyeBlinkLeft/Right), se existirem
+    const morphMeshes: any[] = [];
+    model.traverse((o: any) => { if (o.morphTargetDictionary) morphMeshes.push(o); });
+    const setMorph = (name: string, v: number) => morphMeshes.forEach((m) => { const i = m.morphTargetDictionary[name]; if (i !== undefined) m.morphTargetInfluences[i] = v; });
     const loop = () => {
       if (disposed) return;
       const t = clock.getElapsedTime();
-      const speed = state === 'processing' ? 2.2 : state === 'listening' ? 0.8 : state === 'speaking' ? 1.2 : 0.35;
-      model!.rotation.y = t * speed;
-      const pulse = state === 'speaking' ? 1 + Math.sin(t * 9) * 0.04 : 1;
-      model!.scale.setScalar(pulse);
+      if (t >= blinkAt) { blinkStart = t; blinkAt = nextBlinkAt(t); }
+      const blink = blinkAmount(t, blinkStart);
+      const mouthOpen = mouthOpenness(state, t);
+      const m = model!;
+      if (usingPlaceholder) {
+        m.rotation.y += (look.x * 0.5 - m.rotation.y) * 0.1; // cabeça acompanha o olhar
+        m.rotation.x += (look.y * 0.3 - m.rotation.x) * 0.1;
+        for (const e of [eyeL, eyeR]) if (e) { e.position.x += ((e === eyeL ? -0.35 : 0.35) + look.x * 0.08 - e.position.x) * 0.2; e.scale.y = Math.max(0.08, 1 - blink); }
+        if (mouth) { mouth.scale.y = 1 + mouthOpen * 8; mouth.rotation.z = mood === 'happy' ? 0.08 : mood === 'concerned' ? -0.08 : 0; }
+        const pulse = state === 'processing' ? 1 + Math.sin(t * 6) * 0.03 : state === 'listening' ? 1.04 : 1;
+        m.scale.setScalar(pulse);
+      } else {
+        m.rotation.y += (look.x * 0.4 - m.rotation.y) * 0.1;
+        setMorph('mouthOpen', mouthOpen); setMorph('eyeBlinkLeft', blink); setMorph('eyeBlinkRight', blink);
+        setMorph('mouthSmile', mood === 'happy' ? 0.5 : 0);
+      }
       renderer.render(scene, camera);
       raf = requestAnimationFrame(loop);
     };
     loop();
     return {
       setAvatarState(s) { state = s; },
+      setLook(x, y) { look.x = x; look.y = y; },
+      setMood(m) { mood = m; },
       get placeholder() { return usingPlaceholder; },
       dispose() { disposed = true; cancelAnimationFrame(raf); renderer.dispose(); },
     };

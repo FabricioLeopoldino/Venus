@@ -8,6 +8,7 @@ import { DetailPanel } from './components/DetailPanel';
 import type { GestureHandlers } from './gesture/controller';
 import { hitTest, type Point, type Size } from './gesture/geometry';
 import { CARD_H, CARD_W, clampPosition, clearLayout, columnX, defaultLayout, loadLayout, saveLayout, type Layout } from './store/layout';
+import { lookFromPointer, moodFor } from './avatar/expression';
 import { useHandControl } from './useHandControl';
 import { MIC_NOTICE, createListener, createSpeaker } from './voice/voice';
 
@@ -39,6 +40,7 @@ export function App() {
   const [speaking, setSpeaking] = useState(false);
   const [replyAloud, setReplyAloud] = useState(false);
   const [voiceNote, setVoiceNote] = useState<string | null>(null);
+  const [insights, setInsights] = useState<{ id: string; projectId: string; severity: 'warn' | 'info'; text: string }[]>([]);
   const [evModal, setEvModal] = useState<{ label: string; text: string } | null>(null);
 
   const stageRef = useRef<HTMLDivElement>(null);
@@ -151,7 +153,20 @@ export function App() {
     onOpen: (id) => openCard(id),
     onCancel: () => { setDragPos(null); setGrabbedId(null); }, // restaura a posição anterior
   };
-  const hand = useHandControl({ stageRef, videoRef, cursorRef, handlers: handlersRef });
+  /** Olhar do avatar: segue a mão (se a câmera estiver ligada) ou o mouse. Via ref: sem re-render. */
+  const lookRef = useRef({ x: 0, y: 0 });
+  const setLookFrom = useCallback((pt: { x: number; y: number } | null) => {
+    const r = document.querySelector('.avatar')?.getBoundingClientRect();
+    lookRef.current = r ? lookFromPointer(pt, { x: r.left + r.width / 2, y: r.top + r.height / 2 }) : { x: 0, y: 0 };
+  }, []);
+  const hand = useHandControl({ stageRef, videoRef, cursorRef, handlers: handlersRef, onPointer: setLookFrom });
+  useEffect(() => {
+    const move = (e: PointerEvent) => { if (hand.status !== 'on') setLookFrom({ x: e.clientX, y: e.clientY }); };
+    window.addEventListener('pointermove', move);
+    return () => window.removeEventListener('pointermove', move);
+  }, [hand.status, setLookFrom]);
+
+  useEffect(() => { api.insights().then((r) => setInsights(r.insights)).catch(() => setInsights([])); }, [dash]);
 
   useEffect(() => {
     const cancel = () => hand.cancelGesture('mouse/teclado');
@@ -262,7 +277,13 @@ export function App() {
       </div>
 
       <aside className="dock">
-        <Avatar state={speaking ? 'speaking' : listening ? 'listening' : busy ? 'processing' : 'waiting'} />
+        <Avatar lookRef={lookRef} mood={moodFor(insights.filter((i) => i.severity === 'warn').length, busy ? 'processing' : 'waiting')} state={speaking ? 'speaking' : listening ? 'listening' : busy ? 'processing' : 'waiting'} />
+        {insights.length > 0 && (
+          <section className="insights" aria-label="Sugestões">
+            <small className="muted">Sugestões (só leitura, nenhuma ação automática)</small>
+            <ul>{insights.map((i) => <li key={i.id}><button className={`link-btn ${i.severity}`} onClick={() => openCard(i.projectId)}>{i.text}</button></li>)}</ul>
+          </section>
+        )}
         {server?.canSimulate && (
           <div className="sim">
             <small className="muted">Simulação Candle (não é integração real; nenhum e-mail é enviado)</small>

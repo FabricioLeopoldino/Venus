@@ -42,6 +42,12 @@ para `public/models/`. Se o download falhar, baixe a URL impressa no terminal; s
 * **Personalidade:** `server/persona.ts` (tom e humor) e `ASSISTANT_NAME` no `.env`. As regras de segurança do prompt valem para qualquer persona.
 * Controlar o PC **não está implementado**: exigiria um agente local separado, com lista de ações permitidas e confirmação a cada ação.
 
+## Rosto expressivo e sugestões
+
+* O avatar acompanha com a cabeça/olhos a **mão** (câmera ligada) ou o **mouse**, pisca, mexe a boca só quando há áudio e muda o humor (preocupado se há atrasos). Com um `.glb` que tenha morph targets ARKit (`mouthOpen`, `eyeBlinkLeft/Right`, `mouthSmile`) usa-os; **não testado com `.glb` real**.
+* Sugestões (`/api/insights`): regras determinísticas (aguardando há ≥3 dias, prazo vencido, sem responsável). Só leitura, sem IA e sem ação.
+* Plano completo e próximos passos: `docs/PLAN.md`.
+
 ## Arquitetura
 
 ```

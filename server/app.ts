@@ -2,6 +2,7 @@ import express from 'express';
 import type { ChatDeps } from './chat.js';
 import { ChatUpstreamError, ChatValidationError, handleChat } from './chat.js';
 import type { FixtureProjectSource } from './fixtureSource.js';
+import { computeInsights } from './insights.js';
 import { executeTool } from './tools.js';
 
 export interface AppDeps extends ChatDeps {
@@ -25,6 +26,15 @@ export function createApp(deps: AppDeps) {
       if (!r.ok) return res.status(400).json({ error: r.error });
       const { meta } = await deps.source.listProjects({ status: status as never });
       res.json({ projects: r.projects, meta });
+    } catch {
+      res.status(502).json({ error: 'Fonte de projetos indisponível.' });
+    }
+  });
+
+  app.get('/api/insights', async (_req, res) => {
+    try {
+      const { projects } = await deps.source.listProjects();
+      res.json({ insights: computeInsights(projects, new Date()) });
     } catch {
       res.status(502).json({ error: 'Fonte de projetos indisponível.' });
     }
