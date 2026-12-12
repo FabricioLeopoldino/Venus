@@ -48,7 +48,7 @@ para `public/models/`. Se o download falhar, baixe a URL impressa no terminal; s
 * Fluxo: **propor → você vê exatamente o que vai acontecer → Confirmar** (uso único, expira em 60 s). Há log e botão **PARAR**.
 * Defesas: token, checagem de `Host` e `Origin` (outros sites e DNS rebinding não conseguem chamar), comandos via `execFile` sem shell.
 * O Claude do chat **não** tem acesso ao agente. Texto de e-mail/documento nunca vira ação.
-* **Testado:** a lógica de segurança (12 testes, com o runner simulado). **NÃO testado no Mac real:** o `open` do macOS, o Finder e o navegador de fato abrindo.
+* **Testado:** a lógica de segurança (12 testes, runner simulado) e, **no Mac real** (sessão local do Claude Code): 401 sem token/token errado, pastas fora da permitida recusadas, `open_url` abriu a aba no Chrome, `open_folder` abriu a janela `HoloDesk` no Finder (confirmada pelo nome da janela), `create_note` criou o arquivo e a segunda tentativa não sobrescreveu. **Ainda não testado:** a tela "Ações no Mac" do painel no navegador, câmera/pinça com mão real.
 * Não existe teclado/mouse virtual, shell, leitura/apagar arquivos nem e-mail.
 
 ## Rosto expressivo e sugestões
