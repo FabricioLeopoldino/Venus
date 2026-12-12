@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { loadAvatar, type AvatarHandle, type AvatarState } from '../avatar/avatar';
 
-const LABEL: Record<AvatarState, string> = { waiting: 'esperando', processing: 'processando', speaking: 'falando' };
+const LABEL: Record<AvatarState, string> = { waiting: 'esperando', listening: 'ouvindo', processing: 'processando', speaking: 'falando' };
 
 /** No MVP a resposta é em texto: "falando" só seria usado com áudio em reprodução. */
 export function Avatar({ state, url }: { state: AvatarState; url?: string }) {

@@ -1,4 +1,4 @@
-export type AvatarState = 'waiting' | 'processing' | 'speaking';
+export type AvatarState = 'waiting' | 'listening' | 'processing' | 'speaking';
 
 export interface AvatarHandle {
   setAvatarState(s: AvatarState): void;
@@ -65,7 +65,7 @@ export async function loadAvatar(canvas: HTMLCanvasElement, url?: string): Promi
     const loop = () => {
       if (disposed) return;
       const t = clock.getElapsedTime();
-      const speed = state === 'processing' ? 2.2 : state === 'speaking' ? 1.2 : 0.35;
+      const speed = state === 'processing' ? 2.2 : state === 'listening' ? 0.8 : state === 'speaking' ? 1.2 : 0.35;
       model!.rotation.y = t * speed;
       const pulse = state === 'speaking' ? 1 + Math.sin(t * 9) * 0.04 : 1;
       model!.scale.setScalar(pulse);

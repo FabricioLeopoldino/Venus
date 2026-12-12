@@ -10,10 +10,14 @@ interface Props {
   onSend(text: string): void;
   onOpenCard(id: string): void;
   onEvidence(projectId: string, evidenceId: string): void;
+  voice: { micSupported: boolean; listening: boolean; speaking: boolean; replyAloud: boolean; note: string | null };
+  onMic(): void;
+  onToggleReply(): void;
+  onStopSpeaking(): void;
 }
 
 /** renderAssistantAnswer: texto + cartões destacados (só IDs que existem no painel) + fontes. */
-export function ChatPanel({ messages, busy, projects, onSend, onOpenCard, onEvidence }: Props) {
+export function ChatPanel({ messages, busy, projects, onSend, onOpenCard, onEvidence, voice, onMic, onToggleReply, onStopSpeaking }: Props) {
   const [text, setText] = useState('');
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -50,7 +54,13 @@ export function ChatPanel({ messages, busy, projects, onSend, onOpenCard, onEvid
         ))}
         {busy && <p className="muted">Consultando…</p>}
       </div>
+      {voice.note && <p className="muted small voice-note" role="status">{voice.note}</p>}
+      <div className="voice-bar">
+        <label><input type="checkbox" checked={voice.replyAloud} onChange={onToggleReply} /> Responder em voz</label>
+        {voice.speaking && <button onClick={onStopSpeaking}>Parar voz</button>}
+      </div>
       <form onSubmit={submit} className="chat-form">
+        <button type="button" onClick={onMic} disabled={!voice.micSupported} aria-pressed={voice.listening} title={voice.micSupported ? 'Falar (opt-in)' : 'Sem suporte a voz neste navegador'} className={voice.listening ? 'on' : ''}>{voice.listening ? '● Ouvindo' : '🎤'}</button>
         <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Pergunte sobre os projetos…" maxLength={1000} aria-label="Mensagem para o assistente" />
         <button type="submit" disabled={busy || !text.trim()}>Enviar</button>
       </form>

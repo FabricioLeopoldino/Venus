@@ -35,6 +35,13 @@ para `public/models/`. Se o download falhar, baixe a URL impressa no terminal; s
 * Evidências abrem só por clique/Enter. DEMO mostra texto fictício dentro do app; LIVE só abre `http(s)` devolvido pela fonte.
 * "Desligar câmera" a qualquer momento: para todas as tracks e o resto segue funcionando. Os quadros **nunca** são gravados nem enviados.
 
+## Voz e personalidade (opt-in)
+
+* **Responder em voz:** checkbox no chat, desligado por padrão. Usa a síntese de voz do navegador (local). O avatar só fica "falando" entre o início e o fim do áudio.
+* **Microfone 🎤:** só abre após o clique; "● Ouvindo" para ao clicar de novo. **Atenção:** no Chrome o reconhecimento de voz pode enviar o áudio a um serviço na nuvem (o app avisa na tela e não grava nada).
+* **Personalidade:** `server/persona.ts` (tom e humor) e `ASSISTANT_NAME` no `.env`. As regras de segurança do prompt valem para qualquer persona.
+* Controlar o PC **não está implementado**: exigiria um agente local separado, com lista de ações permitidas e confirmação a cada ação.
+
 ## Arquitetura
 
 ```

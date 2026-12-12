@@ -33,7 +33,7 @@ if (chatMode === 'LIVE') {
   anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 }
 
-const app = createApp({ source, fixture, mode: chatMode, anthropic, model: process.env.ANTHROPIC_MODEL });
+const app = createApp({ source, fixture, mode: chatMode, anthropic, model: process.env.ANTHROPIC_MODEL, assistantName: process.env.ASSISTANT_NAME });
 app.listen(port, '127.0.0.1', () => {
   console.log(`[holodesk] API em http://127.0.0.1:${port}  chat=${chatMode}  dados=${fixture ? 'DEMO (fixture)' : dataSource}`);
 });

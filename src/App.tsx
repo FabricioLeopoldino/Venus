@@ -9,6 +9,7 @@ import type { GestureHandlers } from './gesture/controller';
 import { hitTest, type Point, type Size } from './gesture/geometry';
 import { CARD_H, CARD_W, clampPosition, clearLayout, columnX, defaultLayout, loadLayout, saveLayout, type Layout } from './store/layout';
 import { useHandControl } from './useHandControl';
+import { MIC_NOTICE, createListener, createSpeaker } from './voice/voice';
 
 type Dash =
   | { state: 'loading' }
@@ -34,12 +35,20 @@ export function App() {
   const [highlight, setHighlight] = useState<string[]>([]);
   const [msgs, setMsgs] = useState<ChatMsg[]>([]);
   const [busy, setBusy] = useState(false);
+  const [listening, setListening] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
+  const [replyAloud, setReplyAloud] = useState(false);
+  const [voiceNote, setVoiceNote] = useState<string | null>(null);
   const [evModal, setEvModal] = useState<{ label: string; text: string } | null>(null);
 
   const stageRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const cursorRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLElement>(null);
+  const speaker = useRef(createSpeaker({ onStart: () => setSpeaking(true), onEnd: () => setSpeaking(false) }));
+  const listener = useRef(createListener());
+  const replyAloudRef = useRef(false);
+  replyAloudRef.current = replyAloud;
   const selectedRef = useRef<string | null>(null);
   const handlersRef = useRef<GestureHandlers>(null as unknown as GestureHandlers);
 
@@ -169,10 +178,24 @@ export function App() {
       const ids = r.cardIds.filter((id) => known.has(id));
       setMsgs((m) => [...m, { role: 'assistant', text: r.text, data: { ...r, cardIds: ids } }]);
       setHighlight(ids);
+      if (replyAloudRef.current) speaker.current.speak(r.text); // avatar só "fala" quando o áudio realmente começa
     } catch (e) {
       setMsgs((m) => [...m, { role: 'error', text: `Não consegui consultar o assistente (${(e as Error).message}). O painel continua funcionando.` }]);
     } finally { setBusy(false); }
   };
+
+  /** Microfone opt-in: só abre após o clique; para a qualquer momento. */
+  const toggleMic = () => {
+    if (listening) { listener.current.stop(); return; }
+    speaker.current.stop();
+    setVoiceNote(MIC_NOTICE); setListening(true);
+    listener.current.start({
+      onResult: (t) => { setVoiceNote(null); send(t); },
+      onEnd: () => setListening(false),
+      onError: (m) => { setVoiceNote(m); setListening(false); },
+    });
+  };
+  useEffect(() => () => { speaker.current.stop(); listener.current.stop(); }, []);
 
   const simulate = async (kind: 'advance' | 'reset') => {
     try { await (kind === 'advance' ? api.advanceDemo() : api.resetDemo()); } catch { /* ignore */ }
@@ -239,7 +262,7 @@ export function App() {
       </div>
 
       <aside className="dock">
-        <Avatar state={busy ? 'processing' : 'waiting'} />
+        <Avatar state={speaking ? 'speaking' : listening ? 'listening' : busy ? 'processing' : 'waiting'} />
         {server?.canSimulate && (
           <div className="sim">
             <small className="muted">Simulação Candle (não é integração real; nenhum e-mail é enviado)</small>
@@ -249,7 +272,9 @@ export function App() {
             </div>
           </div>
         )}
-        <ChatPanel messages={msgs} busy={busy} projects={projects} onSend={send} onOpenCard={openCard} onEvidence={openEvidence} />
+        <ChatPanel messages={msgs} busy={busy} projects={projects} onSend={send} onOpenCard={openCard} onEvidence={openEvidence}
+          voice={{ micSupported: listener.current.supported, listening, speaking, replyAloud, note: voiceNote }}
+          onMic={toggleMic} onToggleReply={() => { setReplyAloud((v) => !v); speaker.current.stop(); }} onStopSpeaking={() => speaker.current.stop()} />
         <small className="muted">Chat: {server?.chatMode ?? '—'} · Dados: {server?.dataOrigin ?? '—'}</small>
       </aside>
 
