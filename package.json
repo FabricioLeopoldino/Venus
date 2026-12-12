@@ -12,6 +12,7 @@
     "dev:api": "tsx watch server/index.ts",
     "build": "tsc --noEmit && vite build",
     "start": "tsx server/index.ts",
+    "agent": "tsx agent/index.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },

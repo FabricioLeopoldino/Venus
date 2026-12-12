@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { STATUS_LABEL, type ListFilters, type Project, type ProjectStatus, type SourceMeta } from '../shared/types';
 import { api, askAssistant, type ServerStatus } from './api';
+import { AgentPanel } from './components/AgentPanel';
 import { Avatar } from './components/Avatar';
 import { Card } from './components/Card';
 import { ChatPanel, type ChatMsg } from './components/ChatPanel';
@@ -41,6 +42,7 @@ export function App() {
   const [replyAloud, setReplyAloud] = useState(false);
   const [voiceNote, setVoiceNote] = useState<string | null>(null);
   const [insights, setInsights] = useState<{ id: string; projectId: string; severity: 'warn' | 'info'; text: string }[]>([]);
+  const [agentOpen, setAgentOpen] = useState(false);
   const [evModal, setEvModal] = useState<{ label: string; text: string } | null>(null);
 
   const stageRef = useRef<HTMLDivElement>(null);
@@ -233,6 +235,7 @@ export function App() {
           <div className="spacer" />
           <button onClick={() => loadDashboard()}>Atualizar</button>
           <button onClick={resetLayout}>Restaurar disposição</button>
+          <button onClick={() => setAgentOpen(true)}>Ações no Mac</button>
           {hand.status === 'on' || hand.status === 'starting'
             ? <button className="on" onClick={hand.stop}>Desligar câmera</button>
             : <button onClick={hand.start}>Ativar câmera</button>}
@@ -299,6 +302,7 @@ export function App() {
         <small className="muted">Chat: {server?.chatMode ?? '—'} · Dados: {server?.dataOrigin ?? '—'}</small>
       </aside>
 
+      {agentOpen && <AgentPanel onClose={() => setAgentOpen(false)} />}
       {evModal && (
         <div className="modal-back" onClick={() => setEvModal(null)}>
           <div className="modal" role="dialog" aria-modal="true" aria-label={evModal.label} onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.key === 'Escape' && setEvModal(null)}>

@@ -40,7 +40,16 @@ para `public/models/`. Se o download falhar, baixe a URL impressa no terminal; s
 * **Responder em voz:** checkbox no chat, desligado por padrão. Usa a síntese de voz do navegador (local). O avatar só fica "falando" entre o início e o fim do áudio.
 * **Microfone 🎤:** só abre após o clique; "● Ouvindo" para ao clicar de novo. **Atenção:** no Chrome o reconhecimento de voz pode enviar o áudio a um serviço na nuvem (o app avisa na tela e não grava nada).
 * **Personalidade:** `server/persona.ts` (tom e humor) e `ASSISTANT_NAME` no `.env`. As regras de segurança do prompt valem para qualquer persona.
-* Controlar o PC **não está implementado**: exigiria um agente local separado, com lista de ações permitidas e confirmação a cada ação.
+
+## Ações no Mac (agente local)
+
+`npm run agent` (no Mac) sobe um processo em `127.0.0.1:8788` e imprime um **token novo a cada início**. No painel: **Ações no Mac** → cole o token → Conectar.
+* Só 3 ações: **abrir site** (http/https), **abrir pasta** (somente dentro de `AGENT_ALLOWED_ROOTS`, padrão `~/Documents/HoloDesk`; `..` e atalhos que escapam são recusados) e **criar nota** (em `AGENT_NOTES_DIR`; nunca sobrescreve).
+* Fluxo: **propor → você vê exatamente o que vai acontecer → Confirmar** (uso único, expira em 60 s). Há log e botão **PARAR**.
+* Defesas: token, checagem de `Host` e `Origin` (outros sites e DNS rebinding não conseguem chamar), comandos via `execFile` sem shell.
+* O Claude do chat **não** tem acesso ao agente. Texto de e-mail/documento nunca vira ação.
+* **Testado:** a lógica de segurança (12 testes, com o runner simulado). **NÃO testado no Mac real:** o `open` do macOS, o Finder e o navegador de fato abrindo.
+* Não existe teclado/mouse virtual, shell, leitura/apagar arquivos nem e-mail.
 
 ## Rosto expressivo e sugestões
 

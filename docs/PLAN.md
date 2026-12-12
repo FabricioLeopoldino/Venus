@@ -9,7 +9,7 @@ Princípio: cada capacidade nova é um módulo com risco declarado. Leitura é l
 | 2 | Rosto expressivo (olhar segue a mão/mouse, piscar, boca, humor) | feito (placeholder) | funções puras testadas; `.glb` com morph targets ARKit é suportado mas NÃO testado |
 | 3 | Sugestões proativas, só leitura (`/api/insights`) | feito | regras determinísticas testadas; sem IA, sem ação |
 | 4 | Memória de conversa na sessão | próxima | decidir com o dono o que pode ser guardado e por quanto tempo |
-| 5 | Agente local para o PC | NÃO iniciado | ver abaixo |
+| 5 | Agente local para o Mac (3 ações, confirmação, PARAR) | feito, lógica testada; `open` NÃO testado no Mac real | rodar `npm run agent` no Mac e validar as 3 ações |
 | 6 | Adaptador real do Tracker, Claude LIVE, agenda | pendente | exige acesso/decisões do dono |
 
 ## Fatia 5: agente local (design, sem código ainda)
